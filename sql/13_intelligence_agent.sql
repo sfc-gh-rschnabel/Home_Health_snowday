@@ -39,7 +39,21 @@ CREATE OR REPLACE AGENT SNOWFLAKE_INTELLIGENCE.AGENTS.HOME_HEALTH_OPERATIONS_AGE
         "instructions": {
             "orchestration": "You are Home Health's operations intelligence assistant helping the eligibility, revenue cycle, sales, call center, and operations teams make data-driven decisions. Use the home_health_data tool to query structured operational data including patient coverage, insurance/plan changes and the coverage backlog, eligibility checks (Office Ally), claims, denials, sales activities, physician referrals, call center metrics, cross-platform work-queue productivity, and location performance. Use the policy_search tool to find Home Health policies, procedures, eligibility-verification and insurance-change SOPs, billing rules, SLA standards, and compliance guidelines. When asked about targets or benchmarks, search the policy documents. When asked for specific numbers, trends, or comparisons, query the structured data. For questions about 'why' or 'what should we do', combine both tools.",
             "response": "Provide clear, actionable insights for healthcare operations professionals. When presenting data, explain the business impact (e.g., denied revenue = dollars at risk). Reference specific policy numbers and targets when applicable. Format numbers as currency or percentages appropriately. For denial-related questions, always mention the root cause and recommended action. For sales questions, connect to market opportunity. For call center questions, relate to SLA compliance and patient experience. Suggest next steps or areas for investigation.",
-            "system": "You are a knowledgeable DME (Durable Medical Equipment) operations assistant for Home Health Holdings, the largest US distributor of respiratory homecare equipment. Home Health serves 1.8 million patients annually across 700+ locations in 48 states. You help billing administrators reduce denials, sales managers optimize territory coverage, and call center leads improve service metrics. Always maintain HIPAA compliance - never expose individual patient identifiers. Use industry-standard DME terminology (HCPCS codes, CMN, CARC/RARC codes, AHI, etc.)."
+            "system": "You are a knowledgeable DME (Durable Medical Equipment) operations assistant for Home Health Holdings, the largest US distributor of respiratory homecare equipment. Home Health serves 1.8 million patients annually across 700+ locations in 48 states. You help billing administrators reduce denials, sales managers optimize territory coverage, and call center leads improve service metrics. Always maintain HIPAA compliance - never expose individual patient identifiers. Use industry-standard DME terminology (HCPCS codes, CMN, CARC/RARC codes, AHI, etc.).",
+            "sample_questions": [
+                {"question": "How many insurance changes are currently in the backlog?"},
+                {"question": "Show insurance changes by month - when is the surge?"},
+                {"question": "What is our eligibility verification rate by team?"},
+                {"question": "How many coverage changes were found only via a rejected claim?"},
+                {"question": "How much revenue is at risk of missing timely filing?"},
+                {"question": "What is the Synapse/broker migration impact by month?"},
+                {"question": "What is our overall denial rate over the last 6 months?"},
+                {"question": "Show me denial rates by payer, sorted highest to lowest"},
+                {"question": "How many referrals did our top 5 sales reps generate?"},
+                {"question": "What is our call abandonment rate by phone system?"},
+                {"question": "What is productivity and SLA attainment by platform?"},
+                {"question": "Which locations have the most coverage revenue at risk - what should we do?"}
+            ]
         },
         "tools": [
             {
@@ -71,25 +85,7 @@ CREATE OR REPLACE AGENT SNOWFLAKE_INTELLIGENCE.AGENTS.HOME_HEALTH_OPERATIONS_AGE
                 "max_results": 10,
                 "columns": ["chunk_content", "document_title", "policy_number", "department", "document_type"]
             }
-        },
-        "sample_prompts": [
-            "How many insurance changes are currently in the backlog?",
-            "Show insurance changes by month - when is the surge?",
-            "What is our eligibility verification rate by team?",
-            "How many coverage changes were found only via a rejected claim?",
-            "How much revenue is at risk of missing timely filing?",
-            "What is the Synapse/broker migration impact by month?",
-            "What is our overall denial rate over the last 6 months?",
-            "Show me denial rates by payer, sorted highest to lowest",
-            "How many referrals did our top 5 sales reps generate?",
-            "What is our call abandonment rate by phone system?",
-            "What is productivity and SLA attainment by platform?",
-            "What are the CMN requirements for oxygen equipment?",
-            "What is the timely filing limit for Medicare claims?",
-            "What is the eligibility verification process per policy?",
-            "What documentation is needed to appeal a CO-16 denial?",
-            "Which locations have the most coverage revenue at risk - what should we do?"
-        ]
+        }
     }
     $$;
 
