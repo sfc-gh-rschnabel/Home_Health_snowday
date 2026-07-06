@@ -59,7 +59,23 @@ CREATE OR REPLACE SEMANTIC VIEW SV_HOME_HEALTH_OPERATIONS
     PATIENT_SATISFACTION AS HOME_HEALTH_DEMO.RAW_DATA.PATIENT_SATISFACTION
       PRIMARY KEY (survey_id)
       WITH SYNONYMS = ('surveys', 'CSAT', 'satisfaction', 'NPS')
-      COMMENT = 'Post-interaction patient satisfaction surveys'
+      COMMENT = 'Post-interaction patient satisfaction surveys',
+    PATIENTS AS HOME_HEALTH_DEMO.RAW_DATA.PATIENTS
+      PRIMARY KEY (patient_id)
+      WITH SYNONYMS = ('patients', 'members', 'beneficiaries')
+      COMMENT = 'Patient master with current payer/plan and Medicare Advantage flag',
+    INSURANCE_CHANGES AS HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES
+      PRIMARY KEY (change_id)
+      WITH SYNONYMS = ('insurance changes', 'coverage changes', 'plan changes', 'insurance turnover')
+      COMMENT = 'Patient insurance/plan change events and coverage backlog',
+    ELIGIBILITY_CHECKS AS HOME_HEALTH_DEMO.RAW_DATA.ELIGIBILITY_CHECKS
+      PRIMARY KEY (check_id)
+      WITH SYNONYMS = ('eligibility', 'eligibility checks', 'coverage verification', 'Office Ally')
+      COMMENT = 'Eligibility verification transactions via the Office Ally clearinghouse',
+    WORK_QUEUE_PRODUCTIVITY AS HOME_HEALTH_DEMO.RAW_DATA.WORK_QUEUE_PRODUCTIVITY
+      PRIMARY KEY (item_id)
+      WITH SYNONYMS = ('productivity', 'work queues', 'single pane of glass', 'CSR productivity')
+      COMMENT = 'Cross-platform work-queue items for the productivity single pane of glass'
   )
   RELATIONSHIPS (
     denials_to_claims AS
@@ -77,7 +93,15 @@ CREATE OR REPLACE SEMANTIC VIEW SV_HOME_HEALTH_OPERATIONS
     calls_to_locations AS
       CALL_DETAIL_RECORDS (location_id) REFERENCES LOCATIONS (location_id),
     calls_to_agents AS
-      CALL_DETAIL_RECORDS (agent_id) REFERENCES CALL_AGENT_PERFORMANCE (agent_id)
+      CALL_DETAIL_RECORDS (agent_id) REFERENCES CALL_AGENT_PERFORMANCE (agent_id),
+    changes_to_patients AS
+      INSURANCE_CHANGES (patient_id) REFERENCES PATIENTS (patient_id),
+    eligibility_to_patients AS
+      ELIGIBILITY_CHECKS (patient_id) REFERENCES PATIENTS (patient_id),
+    changes_to_locations AS
+      INSURANCE_CHANGES (location_id) REFERENCES LOCATIONS (location_id),
+    productivity_to_locations AS
+      WORK_QUEUE_PRODUCTIVITY (location_id) REFERENCES LOCATIONS (location_id)
   )
   DIMENSIONS (
     CLAIMS_SUBMISSIONS.payer_code_dim AS payer_code
@@ -125,7 +149,39 @@ CREATE OR REPLACE SEMANTIC VIEW SV_HOME_HEALTH_OPERATIONS
     CALL_DETAIL_RECORDS.queue_name_dim AS queue_name
       COMMENT = 'Queue Name',
     CALL_DETAIL_RECORDS.call_date_dim AS call_date
-      COMMENT = 'Call Date'
+      COMMENT = 'Call Date',
+    PATIENTS.current_payer_code_dim AS current_payer_code
+      COMMENT = 'Patient Current Payer',
+    PATIENTS.current_plan_type_dim AS current_plan_type
+      COMMENT = 'Patient Current Plan Type',
+    PATIENTS.is_medicare_advantage_dim AS is_medicare_advantage
+      COMMENT = 'Medicare Advantage Flag',
+    PATIENTS.assigned_broker_dim AS assigned_broker
+      COMMENT = 'Assigned Broker (e.g., Synapse)',
+    INSURANCE_CHANGES.change_type_dim AS change_type
+      COMMENT = 'Insurance Change Type',
+    INSURANCE_CHANGES.detection_source_dim AS detection_source
+      COMMENT = 'How the Change Was Detected',
+    INSURANCE_CHANGES.change_status_dim AS status
+      COMMENT = 'Insurance Change Work Status',
+    INSURANCE_CHANGES.effective_date_dim AS effective_date
+      COMMENT = 'Change Effective Date',
+    ELIGIBILITY_CHECKS.result_dim AS result
+      COMMENT = 'Eligibility Check Result',
+    ELIGIBILITY_CHECKS.resource_team_dim AS resource_team
+      COMMENT = 'Eligibility Team',
+    ELIGIBILITY_CHECKS.clearinghouse_dim AS clearinghouse
+      COMMENT = 'Clearinghouse (Office Ally)',
+    ELIGIBILITY_CHECKS.check_date_dim AS check_date
+      COMMENT = 'Eligibility Check Date',
+    WORK_QUEUE_PRODUCTIVITY.function_area_dim AS function_area
+      COMMENT = 'Function Area',
+    WORK_QUEUE_PRODUCTIVITY.source_platform_dim AS source_platform
+      COMMENT = 'Source Platform',
+    WORK_QUEUE_PRODUCTIVITY.team_dim AS team
+      COMMENT = 'Productivity Team',
+    WORK_QUEUE_PRODUCTIVITY.wq_status_dim AS status
+      COMMENT = 'Work Item Status'
   )
   METRICS (
     CLAIMS_SUBMISSIONS.denial_rate AS
@@ -166,10 +222,34 @@ CREATE OR REPLACE SEMANTIC VIEW SV_HOME_HEALTH_OPERATIONS
       COMMENT = 'Average wait time in seconds',
     CALL_DETAIL_RECORDS.service_level AS
       COUNT(CASE WHEN wait_time_seconds <= 20 THEN 1 END) * 100.0 / NULLIF(COUNT(CASE WHEN direction = 'Inbound' THEN 1 END), 0)
-      COMMENT = 'Percentage of calls answered within 20 seconds'
+      COMMENT = 'Percentage of calls answered within 20 seconds',
+    INSURANCE_CHANGES.coverage_backlog_count AS
+      COUNT(CASE WHEN status IN ('OPEN','IN_PROGRESS') THEN 1 END)
+      COMMENT = 'Count of open/in-progress insurance changes (backlog)',
+    INSURANCE_CHANGES.plan_change_count AS
+      COUNT(*)
+      COMMENT = 'Total insurance/plan changes',
+    INSURANCE_CHANGES.timely_filing_at_risk_amount AS
+      SUM(CASE WHEN timely_filing_at_risk THEN revenue_at_risk ELSE 0 END)
+      COMMENT = 'Revenue at risk of missing timely filing',
+    INSURANCE_CHANGES.avg_days_pending AS
+      AVG(days_pending)
+      COMMENT = 'Average days an insurance change has been pending',
+    ELIGIBILITY_CHECKS.eligibility_success_rate AS
+      COUNT(CASE WHEN result = 'ELIGIBLE' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0)
+      COMMENT = 'Percentage of eligibility checks returning eligible',
+    ELIGIBILITY_CHECKS.eligibility_rework_rate AS
+      COUNT(CASE WHEN rework_needed THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0)
+      COMMENT = 'Percentage of eligibility checks requiring rework',
+    WORK_QUEUE_PRODUCTIVITY.productivity_sla_rate AS
+      COUNT(CASE WHEN sla_met THEN 1 END) * 100.0 / NULLIF(COUNT(CASE WHEN status = 'COMPLETED' THEN 1 END), 0)
+      COMMENT = 'SLA attainment rate on completed work items',
+    WORK_QUEUE_PRODUCTIVITY.avg_productivity_score AS
+      AVG(productivity_score)
+      COMMENT = 'Average CSR productivity score'
   )
 
-  COMMENT = 'Semantic view for Home Health DME operations covering denials, sales, and call center analytics'
+  COMMENT = 'Semantic view for Home Health DME operations covering eligibility & insurance changes, denials, sales, call center, and productivity'
 
   AI_VERIFIED_QUERIES (
     overall_denial_rate AS (
@@ -191,6 +271,22 @@ CREATE OR REPLACE SEMANTIC VIEW SV_HOME_HEALTH_OPERATIONS
     top_sales_reps_by_referrals AS (
       QUESTION 'Which sales reps generated the most referrals?'
       SQL 'SELECT rep_name, territory, COUNT(CASE WHEN referral_generated THEN 1 END) as referrals, COUNT(*) as activities, ROUND(COUNT(CASE WHEN referral_generated THEN 1 END) * 100.0 / COUNT(*), 2) as conversion_rate FROM HOME_HEALTH_DEMO.RAW_DATA.SALES_REP_ACTIVITY GROUP BY rep_name, territory ORDER BY referrals DESC LIMIT 10'
+    ),
+    insurance_change_backlog AS (
+      QUESTION 'How many insurance changes are in the backlog?'
+      SQL 'SELECT COUNT(*) as backlog FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES WHERE status IN ($$OPEN$$, $$IN_PROGRESS$$)'
+    ),
+    eligibility_success_by_team AS (
+      QUESTION 'What is the eligibility verification rate by team?'
+      SQL 'SELECT resource_team, ROUND(COUNT(CASE WHEN result = $$ELIGIBLE$$ THEN 1 END) * 100.0 / COUNT(*), 1) as eligible_rate FROM HOME_HEALTH_DEMO.RAW_DATA.ELIGIBILITY_CHECKS GROUP BY resource_team ORDER BY eligible_rate DESC'
+    ),
+    insurance_changes_by_month AS (
+      QUESTION 'Show insurance changes by month'
+      SQL 'SELECT TO_CHAR(effective_date, $$YYYY-MM$$) as change_month, COUNT(*) as changes FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES GROUP BY 1 ORDER BY 1'
+    ),
+    productivity_by_platform AS (
+      QUESTION 'What is productivity by platform?'
+      SQL 'SELECT function_area, COUNT(*) as items, ROUND(AVG(productivity_score), 1) as avg_score FROM HOME_HEALTH_DEMO.RAW_DATA.WORK_QUEUE_PRODUCTIVITY GROUP BY function_area ORDER BY items DESC'
     )
   );
 

@@ -1,26 +1,36 @@
 contract_id,payer_code,payer_name,plan_type,effective_date,termination_date,reimbursement_rate_pct,timely_filing_days,prior_auth_required,cmn_required,electronic_submission,contact_phone
-PC-0001,MEDICARE,Medicare Part B,HMO,2025-01-01,2026-12-31,82.3,90,False,True,True,1-800-281-8306
-PC-0002,MEDICARE,Medicare Part B,HMO,2025-01-01,2026-12-31,94.4,90,False,True,True,1-800-802-6922
-PC-0003,MEDICARE,Medicare Part B,Managed Care,2025-01-01,2026-12-31,87.0,90,False,True,True,1-800-944-6227
-PC-0004,MEDICARE,Medicare Part B,Traditional,2025-01-01,2026-12-31,79.0,365,False,True,True,1-800-711-5919
-PC-0005,MEDICARE,Medicare Part B,Traditional,2025-01-01,2026-12-31,77.8,120,True,True,True,1-800-801-3794
-PC-0006,MEDICAID,Medicaid,HMO,2025-01-01,2026-12-31,87.3,365,False,False,True,1-800-672-6314
-PC-0007,MEDICAID,Medicaid,Traditional,2025-01-01,2026-12-31,81.6,365,False,False,True,1-800-356-3327
-PC-0008,MEDICAID,Medicaid,Traditional,2025-01-01,2026-12-31,80.5,90,True,False,True,1-800-524-7249
-PC-0009,MEDICAID,Medicaid,PPO,2025-01-01,2026-12-31,80.0,90,False,False,True,1-800-877-3830
-PC-0010,MEDICAID,Medicaid,PPO,2025-01-01,2026-12-31,84.8,120,True,False,True,1-800-297-1268
-PC-0011,UHC,UnitedHealthcare,Traditional,2025-01-01,2026-12-31,81.8,180,False,False,True,1-800-402-1355
-PC-0012,UHC,UnitedHealthcare,Traditional,2025-01-01,2026-12-31,79.8,180,False,False,True,1-800-433-4112
-PC-0013,UHC,UnitedHealthcare,Traditional,2025-01-01,2026-12-31,85.2,365,False,False,True,1-800-645-3618
-PC-0014,UHC,UnitedHealthcare,Traditional,2025-01-01,2026-12-31,94.2,90,False,False,True,1-800-308-2096
-PC-0015,UHC,UnitedHealthcare,Medicare Advantage,2025-01-01,2026-12-31,87.7,180,True,False,True,1-800-440-9499
-PC-0016,AETNA,Aetna,Traditional,2025-01-01,2026-12-31,90.1,365,False,False,True,1-800-213-6046
-PC-0017,AETNA,Aetna,PPO,2025-01-01,2026-12-31,78.5,180,False,False,True,1-800-826-2996
-PC-0018,AETNA,Aetna,Managed Care,2025-01-01,2026-12-31,73.2,180,False,False,True,1-800-942-7117
-PC-0019,AETNA,Aetna,PPO,2025-01-01,2026-12-31,79.2,365,True,False,True,1-800-218-8324
-PC-0020,AETNA,Aetna,Medicare Advantage,2025-01-01,2026-12-31,80.4,120,False,False,True,1-800-904-4824
-PC-0021,BCBS,Blue Cross Blue Shield,Medicare Advantage,2025-01-01,2026-12-31,85.8,365,False,False,True,1-800-768-6582
-PC-0022,BCBS,Blue Cross Blue Shield,Managed Care,2025-01-01,2026-12-31,89.8,120,True,False,True,1-800-529-4750
-PC-0023,BCBS,Blue Cross Blue Shield,Managed Care,2025-01-01,2026-12-31,85.2,120,False,False,True,1-800-776-8696
-PC-0024,BCBS,Blue Cross Blue Shield,HMO,2025-01-01,2026-12-31,77.8,90,False,False,True,1-800-968-3430
-PC-0025,BCBS,Blue Cross Blue Shield,Managed Care,2025-01-01,2026-12-31,78.0,365,False,False,True,1-800-817-5358
+PC-0001,MEDICARE,Medicare Part B,Medicare Advantage,2025-01-01,2026-12-31,84.3,180,True,True,True,1-800-984-8367
+PC-0002,MEDICARE,Medicare Part B,Managed Care,2025-01-01,2026-12-31,85.7,120,True,True,True,1-800-626-7237
+PC-0003,MEDICARE,Medicare Part B,Medicare Advantage,2025-01-01,2026-12-31,86.0,90,False,True,True,1-800-312-9986
+PC-0004,MEDICARE,Medicare Part B,Medicare Advantage,2025-01-01,2026-12-31,82.3,120,False,True,True,1-800-403-2018
+PC-0005,MEDICARE,Medicare Part B,Traditional,2025-01-01,2026-12-31,82.4,180,True,True,True,1-800-989-3133
+PC-0006,MEDICARE_ADV,Medicare Advantage,Traditional,2025-01-01,2026-12-31,74.7,365,False,False,True,1-800-392-3506
+PC-0007,MEDICARE_ADV,Medicare Advantage,HMO,2025-01-01,2026-12-31,82.6,365,False,False,True,1-800-355-6332
+PC-0008,MEDICARE_ADV,Medicare Advantage,Medicare Advantage,2025-01-01,2026-12-31,70.7,365,False,False,True,1-800-642-8163
+PC-0009,MEDICARE_ADV,Medicare Advantage,Medicare Advantage,2025-01-01,2026-12-31,83.1,365,True,False,True,1-800-761-5690
+PC-0010,MEDICARE_ADV,Medicare Advantage,Medicare Advantage,2025-01-01,2026-12-31,79.4,120,True,False,True,1-800-639-6803
+PC-0011,MEDICAID,Medicaid,HMO,2025-01-01,2026-12-31,89.3,180,True,False,True,1-800-982-4817
+PC-0012,MEDICAID,Medicaid,HMO,2025-01-01,2026-12-31,94.0,365,True,False,True,1-800-874-4633
+PC-0013,MEDICAID,Medicaid,PPO,2025-01-01,2026-12-31,90.3,180,True,False,True,1-800-774-2144
+PC-0014,MEDICAID,Medicaid,PPO,2025-01-01,2026-12-31,88.4,180,True,False,True,1-800-399-9151
+PC-0015,MEDICAID,Medicaid,Managed Care,2025-01-01,2026-12-31,80.1,90,False,False,True,1-800-560-7706
+PC-0016,UHC,UnitedHealthcare,Managed Care,2025-01-01,2026-12-31,84.1,365,True,False,True,1-800-860-4412
+PC-0017,UHC,UnitedHealthcare,PPO,2025-01-01,2026-12-31,74.1,180,True,False,True,1-800-890-3943
+PC-0018,UHC,UnitedHealthcare,Managed Care,2025-01-01,2026-12-31,91.9,90,True,False,True,1-800-626-6992
+PC-0019,UHC,UnitedHealthcare,HMO,2025-01-01,2026-12-31,88.3,365,False,False,True,1-800-334-2769
+PC-0020,UHC,UnitedHealthcare,Traditional,2025-01-01,2026-12-31,91.0,90,False,False,True,1-800-609-3856
+PC-0021,AETNA,Aetna,Traditional,2025-01-01,2026-12-31,94.2,120,True,False,True,1-800-763-7548
+PC-0022,AETNA,Aetna,Medicare Advantage,2025-01-01,2026-12-31,75.6,120,False,False,True,1-800-645-8230
+PC-0023,AETNA,Aetna,Medicare Advantage,2025-01-01,2026-12-31,87.8,180,False,False,True,1-800-489-4859
+PC-0024,AETNA,Aetna,PPO,2025-01-01,2026-12-31,86.9,365,True,False,True,1-800-572-8804
+PC-0025,AETNA,Aetna,Medicare Advantage,2025-01-01,2026-12-31,78.7,180,False,False,True,1-800-925-6358
+PC-0026,BCBS,Blue Cross Blue Shield,Traditional,2025-01-01,2026-12-31,80.3,90,False,False,True,1-800-251-4848
+PC-0027,BCBS,Blue Cross Blue Shield,PPO,2025-01-01,2026-12-31,78.1,180,True,False,True,1-800-887-3779
+PC-0028,BCBS,Blue Cross Blue Shield,PPO,2025-01-01,2026-12-31,86.3,120,True,False,True,1-800-324-6999
+PC-0029,BCBS,Blue Cross Blue Shield,HMO,2025-01-01,2026-12-31,94.8,90,True,False,True,1-800-723-2193
+PC-0030,BCBS,Blue Cross Blue Shield,Traditional,2025-01-01,2026-12-31,74.2,365,False,False,True,1-800-506-3087
+PC-0031,SYNAPSE,Synapse Health (UHC broker),Traditional,2025-01-01,2026-12-31,90.3,180,True,False,True,1-800-867-2670
+PC-0032,SYNAPSE,Synapse Health (UHC broker),HMO,2025-01-01,2026-12-31,71.8,120,True,False,True,1-800-741-2730
+PC-0033,SYNAPSE,Synapse Health (UHC broker),Managed Care,2025-01-01,2026-12-31,80.2,120,False,False,True,1-800-714-7330
+PC-0034,SYNAPSE,Synapse Health (UHC broker),PPO,2025-01-01,2026-12-31,85.6,90,True,False,True,1-800-580-4636
+PC-0035,SYNAPSE,Synapse Health (UHC broker),Traditional,2025-01-01,2026-12-31,70.8,120,True,False,True,1-800-479-9909

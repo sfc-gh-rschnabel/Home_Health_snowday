@@ -136,6 +136,54 @@ SELECT
 FROM RAW_DATA.CALL_DETAIL_RECORDS
 WHERE cdr_id IS NOT NULL;
 
+CREATE OR REPLACE DYNAMIC TABLE TRANSFORMED.DT_CLEAN_ELIGIBILITY
+TARGET_LAG = '1 minute'
+WAREHOUSE = HOME_HEALTH_ANALYTICS_WH
+AS
+SELECT
+    check_id,
+    patient_id,
+    location_id,
+    UPPER(TRIM(payer_code)) as payer_code,
+    service_hcpcs,
+    clearinghouse,
+    check_date,
+    UPPER(TRIM(result)) as result,
+    coverage_active,
+    plan_changed_flag,
+    response_time_seconds,
+    assigned_resource,
+    resource_team,
+    rework_needed,
+    auto_verified
+FROM RAW_DATA.ELIGIBILITY_CHECKS
+WHERE check_id IS NOT NULL;
+
+CREATE OR REPLACE DYNAMIC TABLE TRANSFORMED.DT_CLEAN_INSURANCE_CHANGES
+TARGET_LAG = '1 minute'
+WAREHOUSE = HOME_HEALTH_ANALYTICS_WH
+AS
+SELECT
+    change_id,
+    patient_id,
+    location_id,
+    state,
+    change_type,
+    UPPER(TRIM(old_payer_code)) as old_payer_code,
+    UPPER(TRIM(new_payer_code)) as new_payer_code,
+    effective_date,
+    detected_date,
+    detection_source,
+    days_to_detect,
+    UPPER(TRIM(status)) as status,
+    days_pending,
+    timely_filing_at_risk,
+    revenue_at_risk,
+    assigned_to,
+    is_synapse_related
+FROM RAW_DATA.INSURANCE_CHANGES
+WHERE change_id IS NOT NULL;
+
 -- ============================================================================
 -- SILVER LAYER (5-minute lag) - Aggregated Business Metrics
 -- ============================================================================
@@ -228,6 +276,43 @@ SELECT
 FROM TRANSFORMED.DT_CLEAN_CALL_RECORDS c
 GROUP BY c.phone_system, c.location_id, c.call_type, DATE_TRUNC('day', c.call_date);
 
+-- NEW: Eligibility metrics (Use Case 1)
+CREATE OR REPLACE DYNAMIC TABLE ANALYTICS.DT_ELIGIBILITY_METRICS
+TARGET_LAG = '5 minutes'
+WAREHOUSE = HOME_HEALTH_ANALYTICS_WH
+AS
+SELECT
+    e.resource_team,
+    e.payer_code,
+    DATE_TRUNC('week', e.check_date) as week_start,
+    COUNT(*) as total_checks,
+    COUNT(CASE WHEN e.result = 'ELIGIBLE' THEN 1 END) as eligible_checks,
+    ROUND(COUNT(CASE WHEN e.result = 'ELIGIBLE' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 2) as eligible_rate_pct,
+    ROUND(COUNT(CASE WHEN e.rework_needed THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 2) as rework_rate_pct,
+    COUNT(CASE WHEN e.plan_changed_flag THEN 1 END) as plan_changes_detected,
+    ROUND(AVG(e.response_time_seconds), 1) as avg_response_seconds
+FROM TRANSFORMED.DT_CLEAN_ELIGIBILITY e
+GROUP BY e.resource_team, e.payer_code, DATE_TRUNC('week', e.check_date);
+
+-- NEW: Insurance-change backlog (Use Case 1)
+CREATE OR REPLACE DYNAMIC TABLE ANALYTICS.DT_INSURANCE_CHANGE_BACKLOG
+TARGET_LAG = '5 minutes'
+WAREHOUSE = HOME_HEALTH_ANALYTICS_WH
+AS
+SELECT
+    ic.change_type,
+    ic.status,
+    DATE_TRUNC('week', ic.effective_date) as week_start,
+    COUNT(*) as changes,
+    COUNT(CASE WHEN ic.status IN ('OPEN','IN_PROGRESS') THEN 1 END) as backlog_count,
+    COUNT(CASE WHEN ic.timely_filing_at_risk THEN 1 END) as timely_filing_at_risk,
+    COUNT(CASE WHEN ic.is_synapse_related THEN 1 END) as synapse_related,
+    SUM(ic.revenue_at_risk) as revenue_at_risk,
+    ROUND(AVG(ic.days_pending), 1) as avg_days_pending,
+    ROUND(AVG(ic.days_to_detect), 1) as avg_days_to_detect
+FROM TRANSFORMED.DT_CLEAN_INSURANCE_CHANGES ic
+GROUP BY ic.change_type, ic.status, DATE_TRUNC('week', ic.effective_date);
+
 CREATE OR REPLACE DYNAMIC TABLE ANALYTICS.DT_LOCATION_HEALTH_SCORE
 TARGET_LAG = '5 minutes'
 WAREHOUSE = HOME_HEALTH_ANALYTICS_WH
@@ -274,7 +359,7 @@ TARGET_LAG = DOWNSTREAM
 WAREHOUSE = HOME_HEALTH_ANALYTICS_WH
 AS
 SELECT
-    'Q1 2026' as reporting_period,
+    TO_CHAR(DATEADD(month, -6, CURRENT_DATE()), 'Mon YYYY') || ' - ' || TO_CHAR(CURRENT_DATE(), 'Mon YYYY') as reporting_period,
     CURRENT_TIMESTAMP() as last_refresh,
     -- Denials KPIs
     (SELECT ROUND(AVG(denial_rate_pct), 2) FROM ANALYTICS.DT_DENIAL_RATE_BY_PAYER) as overall_denial_rate_pct,
@@ -290,7 +375,12 @@ SELECT
     (SELECT ROUND(AVG(abandonment_rate_pct), 2) FROM ANALYTICS.DT_CALL_CENTER_METRICS) as avg_abandonment_rate_pct,
     (SELECT ROUND(AVG(fcr_rate_pct), 2) FROM ANALYTICS.DT_CALL_CENTER_METRICS) as avg_fcr_rate_pct,
     (SELECT ROUND(AVG(avg_handle_seconds), 1) FROM ANALYTICS.DT_CALL_CENTER_METRICS) as avg_handle_time_seconds,
-    (SELECT ROUND(AVG(service_level_pct), 2) FROM ANALYTICS.DT_CALL_CENTER_METRICS) as service_level_pct;
+    (SELECT ROUND(AVG(service_level_pct), 2) FROM ANALYTICS.DT_CALL_CENTER_METRICS) as service_level_pct,
+    -- Eligibility & Insurance-Change KPIs (Use Case 1)
+    (SELECT SUM(backlog_count) FROM ANALYTICS.DT_INSURANCE_CHANGE_BACKLOG) as insurance_change_backlog,
+    (SELECT SUM(timely_filing_at_risk) FROM ANALYTICS.DT_INSURANCE_CHANGE_BACKLOG) as timely_filing_at_risk_items,
+    (SELECT SUM(revenue_at_risk) FROM ANALYTICS.DT_INSURANCE_CHANGE_BACKLOG WHERE status IN ('OPEN','IN_PROGRESS')) as coverage_revenue_at_risk,
+    (SELECT ROUND(AVG(eligible_rate_pct), 2) FROM ANALYTICS.DT_ELIGIBILITY_METRICS) as eligibility_verified_rate_pct;
 
 CREATE OR REPLACE DYNAMIC TABLE ANALYTICS.DT_CROSS_DOMAIN_CORRELATION
 TARGET_LAG = DOWNSTREAM
@@ -377,6 +467,16 @@ call_abandonment AS (
     WHERE call_date >= DATEADD(day, -1, CURRENT_DATE())
     GROUP BY location_id, phone_system
     HAVING ROUND(COUNT(CASE WHEN abandoned THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 2) > 15
+),
+coverage_risk AS (
+    SELECT
+        location_id,
+        COUNT(*) as at_risk_changes,
+        SUM(revenue_at_risk) as revenue_at_risk
+    FROM TRANSFORMED.DT_CLEAN_INSURANCE_CHANGES
+    WHERE status IN ('OPEN','IN_PROGRESS') AND timely_filing_at_risk = TRUE
+    GROUP BY location_id
+    HAVING COUNT(*) > 10
 )
 SELECT
     'DENIAL_SPIKE' as alert_type,
@@ -396,7 +496,19 @@ SELECT
     'High abandonment: ' || ca.abandon_rate || '% on ' || ca.phone_system || ' (' || ca.abandoned_count || ' calls)' as alert_message,
     ca.abandon_rate as metric_value,
     CURRENT_TIMESTAMP() as alert_timestamp
-FROM call_abandonment ca;
+FROM call_abandonment ca
+
+UNION ALL
+
+SELECT
+    'COVERAGE_TIMELY_FILING_RISK' as alert_type,
+    'CRITICAL' as severity,
+    cr.location_id as entity_id,
+    'Coverage risk: ' || cr.at_risk_changes || ' unresolved insurance changes at timely-filing risk ($'
+        || TO_VARCHAR(ROUND(cr.revenue_at_risk, 0)) || ' at risk)' as alert_message,
+    cr.at_risk_changes as metric_value,
+    CURRENT_TIMESTAMP() as alert_timestamp
+FROM coverage_risk cr;
 
 -- ============================================================================
 -- GRANT PERMISSIONS

@@ -231,6 +231,86 @@ CREATE OR REPLACE TABLE PATIENT_SATISFACTION (
     location_id VARCHAR(10)
 );
 
+-- ----------------------------------------------------------------------------
+-- NEW: Eligibility & Insurance Change Management (Use Case 1) + Productivity (5)
+-- ----------------------------------------------------------------------------
+
+CREATE OR REPLACE TABLE PATIENTS (
+    patient_id VARCHAR(15),
+    first_name VARCHAR(50),
+    last_name VARCHAR(50),
+    state VARCHAR(2),
+    location_id VARCHAR(10),
+    current_payer_code VARCHAR(20),
+    current_payer_name VARCHAR(100),
+    current_plan_type VARCHAR(50),
+    is_medicare_advantage BOOLEAN,
+    assigned_broker VARCHAR(50),
+    coverage_start_date DATE,
+    active BOOLEAN,
+    primary_equipment_category VARCHAR(50)
+);
+
+CREATE OR REPLACE TABLE INSURANCE_CHANGES (
+    change_id VARCHAR(12),
+    patient_id VARCHAR(15),
+    location_id VARCHAR(10),
+    state VARCHAR(2),
+    change_type VARCHAR(50),
+    old_payer_code VARCHAR(20),
+    old_plan_type VARCHAR(50),
+    new_payer_code VARCHAR(20),
+    new_plan_type VARCHAR(50),
+    effective_date DATE,
+    detected_date DATE,
+    detection_source VARCHAR(40),
+    days_to_detect INT,
+    status VARCHAR(20),
+    days_pending INT,
+    timely_filing_at_risk BOOLEAN,
+    revenue_at_risk FLOAT,
+    assigned_to VARCHAR(100),
+    is_synapse_related BOOLEAN
+);
+
+CREATE OR REPLACE TABLE ELIGIBILITY_CHECKS (
+    check_id VARCHAR(15),
+    patient_id VARCHAR(15),
+    location_id VARCHAR(10),
+    payer_code VARCHAR(20),
+    service_hcpcs VARCHAR(10),
+    service_name VARCHAR(100),
+    clearinghouse VARCHAR(40),
+    check_date DATE,
+    result VARCHAR(20),
+    coverage_active BOOLEAN,
+    plan_changed_flag BOOLEAN,
+    response_time_seconds INT,
+    assigned_resource VARCHAR(100),
+    resource_team VARCHAR(40),
+    rework_needed BOOLEAN,
+    auto_verified BOOLEAN
+);
+
+CREATE OR REPLACE TABLE WORK_QUEUE_PRODUCTIVITY (
+    item_id VARCHAR(15),
+    source_platform VARCHAR(40),
+    function_area VARCHAR(30),
+    queue_name VARCHAR(40),
+    csr_id VARCHAR(10),
+    csr_name VARCHAR(100),
+    team VARCHAR(30),
+    location_id VARCHAR(10),
+    state VARCHAR(2),
+    created_date DATE,
+    completed_date DATE,
+    status VARCHAR(20),
+    handle_minutes INT,
+    productivity_score FLOAT,
+    sla_met BOOLEAN,
+    priority VARCHAR(10)
+);
+
 -- ============================================================================
 -- 2. LOAD DATA FROM STAGE
 -- ============================================================================
@@ -247,6 +327,10 @@ COPY INTO CMS_RESPIRATORY_CLAIMS FROM @HOME_HEALTH_DATA_STAGE/cms_respiratory_cl
 COPY INTO CALL_DETAIL_RECORDS FROM @HOME_HEALTH_DATA_STAGE/call_detail_records.csv FILE_FORMAT = CSV_FORMAT;
 COPY INTO CALL_AGENT_PERFORMANCE FROM @HOME_HEALTH_DATA_STAGE/call_agent_performance.csv FILE_FORMAT = CSV_FORMAT;
 COPY INTO PATIENT_SATISFACTION FROM @HOME_HEALTH_DATA_STAGE/patient_satisfaction.csv FILE_FORMAT = CSV_FORMAT;
+COPY INTO PATIENTS FROM @HOME_HEALTH_DATA_STAGE/patients.csv FILE_FORMAT = CSV_FORMAT;
+COPY INTO INSURANCE_CHANGES FROM @HOME_HEALTH_DATA_STAGE/insurance_changes.csv FILE_FORMAT = CSV_FORMAT;
+COPY INTO ELIGIBILITY_CHECKS FROM @HOME_HEALTH_DATA_STAGE/eligibility_checks.csv FILE_FORMAT = CSV_FORMAT;
+COPY INTO WORK_QUEUE_PRODUCTIVITY FROM @HOME_HEALTH_DATA_STAGE/work_queue_productivity.csv FILE_FORMAT = CSV_FORMAT;
 
 -- ============================================================================
 -- 3. VERIFY DATA LOADED
@@ -263,6 +347,10 @@ UNION ALL SELECT 'CMS_RESPIRATORY_CLAIMS', COUNT(*) FROM CMS_RESPIRATORY_CLAIMS
 UNION ALL SELECT 'CALL_DETAIL_RECORDS', COUNT(*) FROM CALL_DETAIL_RECORDS
 UNION ALL SELECT 'CALL_AGENT_PERFORMANCE', COUNT(*) FROM CALL_AGENT_PERFORMANCE
 UNION ALL SELECT 'PATIENT_SATISFACTION', COUNT(*) FROM PATIENT_SATISFACTION
+UNION ALL SELECT 'PATIENTS', COUNT(*) FROM PATIENTS
+UNION ALL SELECT 'INSURANCE_CHANGES', COUNT(*) FROM INSURANCE_CHANGES
+UNION ALL SELECT 'ELIGIBILITY_CHECKS', COUNT(*) FROM ELIGIBILITY_CHECKS
+UNION ALL SELECT 'WORK_QUEUE_PRODUCTIVITY', COUNT(*) FROM WORK_QUEUE_PRODUCTIVITY
 ORDER BY table_name;
 
 SELECT '✅ DATA LOADING COMPLETE' as status;

@@ -53,10 +53,10 @@ SELECT
     TO_CHAR(d, 'YYYY-MM') as year_month,
     TO_CHAR(d, 'YYYY') || '-Q' || QUARTER(d) as year_quarter
 FROM (
-    SELECT DATEADD(day, SEQ4(), '2025-10-01'::DATE) as d
-    FROM TABLE(GENERATOR(ROWCOUNT => 365))
+    SELECT DATEADD(day, SEQ4(), DATEADD(year, -1, DATE_TRUNC('year', CURRENT_DATE()))) as d
+    FROM TABLE(GENERATOR(ROWCOUNT => 900))
 ) dates
-WHERE d <= '2026-06-30';
+WHERE d <= CURRENT_DATE();
 
 CREATE OR REPLACE TABLE DIM_EQUIPMENT AS
 SELECT DISTINCT
@@ -72,6 +72,21 @@ SELECT DISTINCT
     physician_specialty
 FROM RAW_DATA.CLAIMS_SUBMISSIONS
 WHERE referring_physician_npi IS NOT NULL;
+
+CREATE OR REPLACE TABLE DIM_PATIENT AS
+SELECT
+    patient_id,
+    state,
+    location_id,
+    current_payer_code,
+    current_payer_name,
+    current_plan_type,
+    is_medicare_advantage,
+    assigned_broker,
+    coverage_start_date,
+    active,
+    primary_equipment_category
+FROM RAW_DATA.PATIENTS;
 
 -- ============================================================================
 -- FACT TABLES
@@ -213,6 +228,53 @@ SELECT
     END as sla_status
 FROM RAW_DATA.CALL_DETAIL_RECORDS c;
 
+-- ----------------------------------------------------------------------------
+-- NEW facts: Eligibility & Insurance Change Management (Use Case 1)
+-- ----------------------------------------------------------------------------
+
+CREATE OR REPLACE TABLE FACT_INSURANCE_CHANGES AS
+SELECT
+    ic.change_id,
+    ic.patient_id,
+    ic.location_id,
+    ic.state,
+    ic.change_type,
+    ic.old_payer_code,
+    ic.new_payer_code,
+    ic.effective_date,
+    ic.detected_date,
+    ic.detection_source,
+    ic.days_to_detect,
+    ic.status,
+    ic.days_pending,
+    ic.timely_filing_at_risk,
+    ic.revenue_at_risk,
+    ic.assigned_to,
+    ic.is_synapse_related,
+    CASE WHEN ic.status IN ('OPEN','IN_PROGRESS') THEN TRUE ELSE FALSE END as is_backlog,
+    CASE WHEN ic.detection_source = 'Claim Rejection' THEN TRUE ELSE FALSE END as found_via_rejection
+FROM RAW_DATA.INSURANCE_CHANGES ic;
+
+CREATE OR REPLACE TABLE FACT_ELIGIBILITY AS
+SELECT
+    e.check_id,
+    e.patient_id,
+    e.location_id,
+    e.payer_code,
+    e.service_hcpcs,
+    e.clearinghouse,
+    e.check_date,
+    e.result,
+    e.coverage_active,
+    e.plan_changed_flag,
+    e.response_time_seconds,
+    e.assigned_resource,
+    e.resource_team,
+    e.rework_needed,
+    e.auto_verified,
+    CASE WHEN e.result = 'ELIGIBLE' THEN TRUE ELSE FALSE END as is_verified_eligible
+FROM RAW_DATA.ELIGIBILITY_CHECKS e;
+
 -- ============================================================================
 -- VERIFY
 -- ============================================================================
@@ -226,6 +288,9 @@ UNION ALL SELECT 'FACT_APPEALS', COUNT(*) FROM FACT_APPEALS
 UNION ALL SELECT 'FACT_SALES_ACTIVITY', COUNT(*) FROM FACT_SALES_ACTIVITY
 UNION ALL SELECT 'FACT_REFERRALS', COUNT(*) FROM FACT_REFERRALS
 UNION ALL SELECT 'FACT_CALLS', COUNT(*) FROM FACT_CALLS
+UNION ALL SELECT 'DIM_PATIENT', COUNT(*) FROM DIM_PATIENT
+UNION ALL SELECT 'FACT_INSURANCE_CHANGES', COUNT(*) FROM FACT_INSURANCE_CHANGES
+UNION ALL SELECT 'FACT_ELIGIBILITY', COUNT(*) FROM FACT_ELIGIBILITY
 ORDER BY tbl;
 
 SELECT '✅ DIMENSIONAL MODEL CREATED' as status;

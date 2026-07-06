@@ -51,9 +51,11 @@ st.sidebar.success("Connected to Snowflake")
 
 tab_selection = st.sidebar.radio("Navigation", [
     "Executive Summary",
+    "Eligibility & Coverage",
     "Denials Command Center",
     "Sales Intelligence",
     "Call Center Operations",
+    "Productivity Command Center",
     "AI Assistant"
 ])
 
@@ -66,16 +68,30 @@ st.sidebar.info("Dynamic Tables | Semantic View | Cortex Search | Intelligence A
 # ============================================================================
 if tab_selection == "Executive Summary":
     st.markdown('<h1 class="main-header">Home Health Operations Command Center</h1>', unsafe_allow_html=True)
-    st.markdown('<p style="text-align:center;color:#666;">Q1 2026 Performance Across All Three Use Cases</p>', unsafe_allow_html=True)
+    st.markdown('<p style="text-align:center;color:#666;">Trailing 6-Month Performance Across All Use Cases</p>', unsafe_allow_html=True)
 
     col1, col2, col3, col4 = st.columns(4)
     claims = run_query("SELECT COUNT(*) as total, SUM(billed_amount) as billed, SUM(CASE WHEN claim_status='DENIED' THEN billed_amount ELSE 0 END) as at_risk, ROUND(COUNT(CASE WHEN claim_status='DENIED' THEN 1 END)*100.0/COUNT(*),1) as denial_rate FROM HOME_HEALTH_DEMO.RAW_DATA.CLAIMS_SUBMISSIONS")
 
     if not claims.empty:
-        with col1: metric_card("Total Claims", f"{claims['TOTAL'].iloc[0]:,.0f}", "Q1 2026", "📋")
+        with col1: metric_card("Total Claims", f"{claims['TOTAL'].iloc[0]:,.0f}", "Last 6 months", "📋")
         with col2: metric_card("Revenue Billed", f"${claims['BILLED'].iloc[0]:,.0f}", "Across 700 locations", "💰")
         with col3: metric_card("Revenue at Risk", f"${claims['AT_RISK'].iloc[0]:,.0f}", "From denied claims", "⚠️")
         with col4: metric_card("Denial Rate", f"{claims['DENIAL_RATE'].iloc[0]:.1f}%", "Target: <5%", "📉")
+
+    st.markdown("#### Eligibility & Coverage (Use Case 1 - Priority)")
+    e1, e2, e3, e4 = st.columns(4)
+    elig = run_query("""SELECT
+        (SELECT COUNT(*) FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES WHERE status IN ('OPEN','IN_PROGRESS')) as backlog,
+        (SELECT SUM(revenue_at_risk) FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES WHERE status IN ('OPEN','IN_PROGRESS') AND timely_filing_at_risk) as tf_risk,
+        (SELECT ROUND(COUNT(CASE WHEN result='ELIGIBLE' THEN 1 END)*100.0/COUNT(*),1) FROM HOME_HEALTH_DEMO.RAW_DATA.ELIGIBILITY_CHECKS) as elig_rate,
+        (SELECT COUNT(*) FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES WHERE detection_source='Claim Rejection') as via_rejection
+    """)
+    if not elig.empty:
+        with e1: metric_card("Coverage Backlog", f"{elig['BACKLOG'].iloc[0]:,.0f}", "Open + in-progress", "🗂️")
+        with e2: metric_card("Timely-Filing at Risk", f"${elig['TF_RISK'].iloc[0]:,.0f}", "Revenue at risk", "⏳")
+        with e3: metric_card("Eligibility Verified", f"{elig['ELIG_RATE'].iloc[0]:.1f}%", "Office Ally checks", "✅")
+        with e4: metric_card("Found via Rejection", f"{elig['VIA_REJECTION'].iloc[0]:,.0f}", "Should be proactive", "🚩")
 
     st.markdown("---")
     col1, col2, col3 = st.columns(3)
@@ -103,6 +119,62 @@ if tab_selection == "Executive Summary":
             fig = px.bar(calls, x='PHONE_SYSTEM', y='ABANDON_RATE', title="Abandonment Rate by System", color='ABANDON_RATE', color_continuous_scale='Reds')
             fig.update_layout(margin=dict(t=40,b=0,l=0,r=0), height=300, showlegend=False)
             st.plotly_chart(fig, use_container_width=True)
+
+# ============================================================================
+# TAB: ELIGIBILITY & COVERAGE (Use Case 1 - Priority)
+# ============================================================================
+elif tab_selection == "Eligibility & Coverage":
+    st.markdown('<h1 class="main-header">Eligibility &amp; Insurance Change Management</h1>', unsafe_allow_html=True)
+    st.markdown('<p style="text-align:center;color:#666;">Priority 1 — catch coverage changes before billing, clear the backlog, protect timely filing</p>', unsafe_allow_html=True)
+
+    c1, c2, c3, c4, c5 = st.columns(5)
+    k = run_query("""
+        SELECT
+            COUNT(*) as total_changes,
+            COUNT(CASE WHEN status IN ('OPEN','IN_PROGRESS') THEN 1 END) as backlog,
+            COUNT(CASE WHEN timely_filing_at_risk THEN 1 END) as tf_risk,
+            SUM(CASE WHEN status IN ('OPEN','IN_PROGRESS') THEN revenue_at_risk ELSE 0 END) as rev_risk,
+            ROUND(AVG(days_pending),0) as avg_pending
+        FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES
+    """)
+    elig = run_query("SELECT ROUND(COUNT(CASE WHEN result='ELIGIBLE' THEN 1 END)*100.0/COUNT(*),1) as rate FROM HOME_HEALTH_DEMO.RAW_DATA.ELIGIBILITY_CHECKS")
+    if not k.empty:
+        with c1: metric_card("Total Changes", f"{k['TOTAL_CHANGES'].iloc[0]:,}", "Last 6 months", "🔄")
+        with c2: metric_card("Coverage Backlog", f"{k['BACKLOG'].iloc[0]:,}", "Open + in-progress", "🗂️")
+        with c3: metric_card("Timely-Filing Risk", f"{k['TF_RISK'].iloc[0]:,}", f"avg {k['AVG_PENDING'].iloc[0]:.0f} days pending", "⏳")
+        with c4: metric_card("Revenue at Risk", f"${k['REV_RISK'].iloc[0]:,.0f}", "coverage backlog", "💸")
+        if not elig.empty:
+            with c5: metric_card("Eligibility Verified", f"{elig['RATE'].iloc[0]:.1f}%", "Office Ally checks", "✅")
+
+    col1, col2 = st.columns(2)
+    with col1:
+        season = run_query("SELECT TO_CHAR(effective_date,'YYYY-MM') as month, COUNT(*) as changes FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES GROUP BY 1 ORDER BY 1")
+        if not season.empty:
+            fig = px.bar(season, x='MONTH', y='CHANGES', title="Insurance Changes by Month (Jan open-enrollment surge)", color='CHANGES', color_continuous_scale='Blues')
+            st.plotly_chart(fig, use_container_width=True)
+    with col2:
+        src = run_query("SELECT detection_source, COUNT(*) as cnt FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES GROUP BY 1 ORDER BY cnt DESC")
+        if not src.empty:
+            fig = px.pie(src, values='CNT', names='DETECTION_SOURCE', title="How Coverage Changes Are Detected", hole=0.4, color_discrete_sequence=px.colors.qualitative.Set2)
+            st.plotly_chart(fig, use_container_width=True)
+
+    col1, col2 = st.columns(2)
+    with col1:
+        types = run_query("SELECT change_type, COUNT(*) as cnt, SUM(revenue_at_risk) as rev FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES GROUP BY 1 ORDER BY cnt DESC")
+        if not types.empty:
+            fig = px.bar(types, x='CHANGE_TYPE', y='CNT', title="Change Type (color = revenue at risk)", color='REV', color_continuous_scale='Oranges', text='CNT')
+            fig.update_xaxes(tickangle=30)
+            st.plotly_chart(fig, use_container_width=True)
+    with col2:
+        team = run_query("SELECT resource_team, COUNT(*) as checks, ROUND(COUNT(CASE WHEN result='ELIGIBLE' THEN 1 END)*100.0/COUNT(*),1) as eligible_rate, ROUND(COUNT(CASE WHEN rework_needed THEN 1 END)*100.0/COUNT(*),1) as rework_rate FROM HOME_HEALTH_DEMO.RAW_DATA.ELIGIBILITY_CHECKS GROUP BY 1 ORDER BY checks DESC")
+        if not team.empty:
+            st.markdown("### Eligibility Team Performance")
+            st.dataframe(team, use_container_width=True)
+
+    syn = run_query("SELECT TO_CHAR(effective_date,'YYYY-MM') as month, COUNT(*) as synapse_changes, SUM(revenue_at_risk) as rev FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES WHERE is_synapse_related GROUP BY 1 ORDER BY 1")
+    if not syn.empty:
+        fig = px.line(syn, x='MONTH', y='SYNAPSE_CHANGES', title="Synapse / Broker-Model Migration Impact by Month", markers=True)
+        st.plotly_chart(fig, use_container_width=True)
 
 # ============================================================================
 # TAB 2: DENIALS COMMAND CENTER
@@ -176,7 +248,7 @@ elif tab_selection == "Sales Intelligence":
     ref_rev = run_query("SELECT SUM(revenue) as total_rev, COUNT(DISTINCT physician_npi) as physicians FROM HOME_HEALTH_DEMO.RAW_DATA.PHYSICIAN_REFERRALS")
 
     if not sales_kpis.empty:
-        with col1: metric_card("Total Activities", f"{sales_kpis['ACTIVITIES'].iloc[0]:,}", "Q1 2026", "📊")
+        with col1: metric_card("Total Activities", f"{sales_kpis['ACTIVITIES'].iloc[0]:,}", "Last 6 months", "📊")
         with col2: metric_card("Referrals Generated", f"{sales_kpis['REFERRALS'].iloc[0]:,}", "Target: 12-18% rate", "🎯")
         with col3: metric_card("Conversion Rate", f"{sales_kpis['CONV_RATE'].iloc[0]:.1f}%", f"{sales_kpis['ACTIVE_REPS'].iloc[0]} active reps", "📈")
     if not ref_rev.empty:
@@ -226,7 +298,7 @@ elif tab_selection == "Call Center Operations":
         FROM HOME_HEALTH_DEMO.RAW_DATA.CALL_DETAIL_RECORDS
     """)
     if not cc_kpis.empty:
-        with col1: metric_card("Total Calls", f"{cc_kpis['TOTAL_CALLS'].iloc[0]:,}", "Q1 2026", "📞")
+        with col1: metric_card("Total Calls", f"{cc_kpis['TOTAL_CALLS'].iloc[0]:,}", "Last 6 months", "📞")
         with col2: metric_card("Avg Handle Time", f"{cc_kpis['AVG_AHT_MIN'].iloc[0]:.1f} min", "Target varies", "⏱️")
         with col3: metric_card("Abandonment", f"{cc_kpis['ABANDON_RATE'].iloc[0]:.1f}%", "Target: <5%", "📵")
         with col4: metric_card("FCR Rate", f"{cc_kpis['FCR'].iloc[0]:.1f}%", "Target: >72%", "✅")
@@ -259,6 +331,52 @@ elif tab_selection == "Call Center Operations":
             st.plotly_chart(fig, use_container_width=True)
 
 # ============================================================================
+# TAB: PRODUCTIVITY COMMAND CENTER (Use Case 5 - Single Pane of Glass)
+# ============================================================================
+elif tab_selection == "Productivity Command Center":
+    st.markdown('<h1 class="main-header">Productivity Command Center</h1>', unsafe_allow_html=True)
+    st.markdown('<p style="text-align:center;color:#666;">Single pane of glass across Billing, Eligibility, Denials, Referrals, Call Center, and Supply</p>', unsafe_allow_html=True)
+
+    c1, c2, c3, c4 = st.columns(4)
+    k = run_query("""
+        SELECT COUNT(*) as items,
+            ROUND(COUNT(CASE WHEN status='COMPLETED' THEN 1 END)*100.0/COUNT(*),1) as completion,
+            ROUND(AVG(productivity_score),1) as score,
+            ROUND(COUNT(CASE WHEN sla_met THEN 1 END)*100.0/NULLIF(COUNT(CASE WHEN status='COMPLETED' THEN 1 END),0),1) as sla
+        FROM HOME_HEALTH_DEMO.RAW_DATA.WORK_QUEUE_PRODUCTIVITY
+    """)
+    if not k.empty:
+        with c1: metric_card("Work Items", f"{k['ITEMS'].iloc[0]:,}", "All 6 platforms", "🗂️")
+        with c2: metric_card("Completion Rate", f"{k['COMPLETION'].iloc[0]:.1f}%", "", "✅")
+        with c3: metric_card("Avg Productivity", f"{k['SCORE'].iloc[0]:.1f}", "score", "📈")
+        with c4: metric_card("SLA Attainment", f"{k['SLA'].iloc[0]:.1f}%", "completed items", "🎯")
+
+    col1, col2 = st.columns(2)
+    with col1:
+        plat = run_query("SELECT function_area, COUNT(*) as items, ROUND(COUNT(CASE WHEN sla_met THEN 1 END)*100.0/NULLIF(COUNT(CASE WHEN status='COMPLETED' THEN 1 END),0),1) as sla FROM HOME_HEALTH_DEMO.RAW_DATA.WORK_QUEUE_PRODUCTIVITY GROUP BY 1 ORDER BY items DESC")
+        if not plat.empty:
+            fig = px.bar(plat, x='FUNCTION_AREA', y='ITEMS', title="Volume by Platform (color = SLA %)", color='SLA', color_continuous_scale='RdYlGn', text='ITEMS')
+            st.plotly_chart(fig, use_container_width=True)
+    with col2:
+        team = run_query("SELECT team, COUNT(*) as items, ROUND(AVG(productivity_score),1) as score FROM HOME_HEALTH_DEMO.RAW_DATA.WORK_QUEUE_PRODUCTIVITY GROUP BY 1 ORDER BY score DESC")
+        if not team.empty:
+            fig = px.bar(team, x='TEAM', y='SCORE', title="Productivity Score by Team", color='SCORE', color_continuous_scale='Greens', text='SCORE')
+            st.plotly_chart(fig, use_container_width=True)
+
+    col1, col2 = st.columns(2)
+    with col1:
+        backlog = run_query("SELECT queue_name, COUNT(CASE WHEN status IN ('IN_PROGRESS','PENDING') THEN 1 END) as open_items, COUNT(CASE WHEN status='ESCALATED' THEN 1 END) as escalated FROM HOME_HEALTH_DEMO.RAW_DATA.WORK_QUEUE_PRODUCTIVITY GROUP BY 1 ORDER BY open_items DESC")
+        if not backlog.empty:
+            st.markdown("### Queue Backlog by Platform")
+            st.dataframe(backlog, use_container_width=True)
+    with col2:
+        top = run_query("SELECT csr_name, team, COUNT(*) as items, ROUND(AVG(productivity_score),1) as score FROM HOME_HEALTH_DEMO.RAW_DATA.WORK_QUEUE_PRODUCTIVITY GROUP BY 1,2 ORDER BY score DESC LIMIT 15")
+        if not top.empty:
+            fig = px.bar(top, x='CSR_NAME', y='SCORE', title="Top CSRs by Productivity Score", color='SCORE', color_continuous_scale='Blues')
+            fig.update_xaxes(tickangle=45)
+            st.plotly_chart(fig, use_container_width=True)
+
+# ============================================================================
 # TAB 5: AI ASSISTANT
 # ============================================================================
 elif tab_selection == "AI Assistant":
@@ -273,9 +391,10 @@ elif tab_selection == "AI Assistant":
     col1, col2, col3 = st.columns(3)
     with col1:
         st.markdown("**📊 Data Questions**")
-        st.markdown("- What is our denial rate by payer?")
-        st.markdown("- Top 5 reps by referrals?")
-        st.markdown("- Call abandonment by system?")
+        st.markdown("- How big is the insurance-change backlog?")
+        st.markdown("- Eligibility verified rate by team?")
+        st.markdown("- Denial rate by payer?")
+        st.markdown("- Productivity &amp; SLA by platform?")
     with col2:
         st.markdown("**📋 Policy Questions**")
         st.markdown("- CMN requirements for oxygen?")
@@ -297,7 +416,12 @@ elif tab_selection == "AI Assistant":
         st.markdown(f"**Your question:** {user_question}")
         st.info("For the full conversational experience with tool orchestration, use the Snowflake Intelligence UI. This embedded view demonstrates the concept.")
 
-        if "denial" in user_question.lower():
+        if "eligib" in user_question.lower() or "insurance" in user_question.lower() or "coverage" in user_question.lower() or "backlog" in user_question.lower():
+            result = run_query("SELECT status, COUNT(*) as changes, SUM(revenue_at_risk) as revenue_at_risk, COUNT(CASE WHEN timely_filing_at_risk THEN 1 END) as timely_filing_risk FROM HOME_HEALTH_DEMO.RAW_DATA.INSURANCE_CHANGES GROUP BY status ORDER BY changes DESC")
+            if not result.empty:
+                st.dataframe(result, use_container_width=True)
+                st.markdown("**Policy context:** Per ELG-001 and INS-001, catch coverage changes proactively (target >=60% not via claim rejection) and keep average days pending <=20 to protect timely filing. Synapse/broker migrations must be rebilled to the broker.")
+        elif "denial" in user_question.lower():
             result = run_query("SELECT payer_name, ROUND(COUNT(CASE WHEN claim_status='DENIED' THEN 1 END)*100.0/COUNT(*),2) as denial_rate, COUNT(*) as total_claims FROM HOME_HEALTH_DEMO.RAW_DATA.CLAIMS_SUBMISSIONS GROUP BY payer_name ORDER BY denial_rate DESC")
             if not result.empty:
                 st.dataframe(result, use_container_width=True)

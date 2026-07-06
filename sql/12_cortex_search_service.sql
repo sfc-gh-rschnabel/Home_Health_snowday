@@ -44,6 +44,8 @@ CREATE OR REPLACE TABLE HOME_HEALTH_POLICY_DOCUMENTS (
 -- PUT file://./documents/08_payer_billing_rules.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
 -- PUT file://./documents/09_quality_metrics_definitions.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
 -- PUT file://./documents/10_referral_management_guidelines.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
+-- PUT file://./documents/11_eligibility_verification_policy.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
+-- PUT file://./documents/12_insurance_change_management_sop.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
 
 -- Verify documents are on stage:
 LIST @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/;
@@ -96,6 +98,8 @@ WITH doc_metadata AS (
             WHEN filename LIKE '%08_payer%' THEN 'PAY-001'
             WHEN filename LIKE '%09_quality%' THEN 'QM-001'
             WHEN filename LIKE '%10_referral%' THEN 'REF-001'
+            WHEN filename LIKE '%11_eligibility%' THEN 'ELG-001'
+            WHEN filename LIKE '%12_insurance%' THEN 'INS-001'
         END as policy_number,
         CASE
             WHEN filename LIKE '%01_claims%' THEN 'Claims Submission Guidelines'
@@ -108,6 +112,8 @@ WITH doc_metadata AS (
             WHEN filename LIKE '%08_payer%' THEN 'Payer-Specific Billing Rules'
             WHEN filename LIKE '%09_quality%' THEN 'Quality Metrics Definitions'
             WHEN filename LIKE '%10_referral%' THEN 'Referral Management Guidelines'
+            WHEN filename LIKE '%11_eligibility%' THEN 'Eligibility Verification Policy'
+            WHEN filename LIKE '%12_insurance%' THEN 'Insurance Change Management SOP'
         END as document_title,
         CASE
             WHEN filename LIKE '%01_claims%' THEN 'Revenue Cycle Management'
@@ -120,10 +126,13 @@ WITH doc_metadata AS (
             WHEN filename LIKE '%08_payer%' THEN 'Revenue Cycle'
             WHEN filename LIKE '%09_quality%' THEN 'Quality Improvement'
             WHEN filename LIKE '%10_referral%' THEN 'Sales / Intake'
+            WHEN filename LIKE '%11_eligibility%' THEN 'Revenue Cycle - Eligibility'
+            WHEN filename LIKE '%12_insurance%' THEN 'Revenue Cycle - Coverage'
         END as department,
         CASE
             WHEN filename LIKE '%guideline%' OR filename LIKE '%10_referral%' THEN 'Guideline'
             WHEN filename LIKE '%09_quality%' OR filename LIKE '%08_payer%' THEN 'Reference'
+            WHEN filename LIKE '%12_insurance%' THEN 'Procedure'
             ELSE 'Policy'
         END as document_type
     FROM HOME_HEALTH_RAW_DOCUMENTS
@@ -134,7 +143,7 @@ SELECT
     policy_number,
     department,
     document_type,
-    '2026-01-01'::DATE as effective_date,
+    DATE_TRUNC('year', CURRENT_DATE())::DATE as effective_date,
     ROW_NUMBER() OVER (PARTITION BY policy_number ORDER BY c.INDEX) as chunk_id,
     c.VALUE::TEXT as chunk_content
 FROM doc_metadata,

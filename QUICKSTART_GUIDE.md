@@ -83,6 +83,10 @@ PUT file://./data/cms_respiratory_claims.csv @HOME_HEALTH_DATA_STAGE AUTO_COMPRE
 PUT file://./data/call_detail_records.csv @HOME_HEALTH_DATA_STAGE AUTO_COMPRESS=FALSE;
 PUT file://./data/call_agent_performance.csv @HOME_HEALTH_DATA_STAGE AUTO_COMPRESS=FALSE;
 PUT file://./data/patient_satisfaction.csv @HOME_HEALTH_DATA_STAGE AUTO_COMPRESS=FALSE;
+PUT file://./data/patients.csv @HOME_HEALTH_DATA_STAGE AUTO_COMPRESS=FALSE;
+PUT file://./data/insurance_changes.csv @HOME_HEALTH_DATA_STAGE AUTO_COMPRESS=FALSE;
+PUT file://./data/eligibility_checks.csv @HOME_HEALTH_DATA_STAGE AUTO_COMPRESS=FALSE;
+PUT file://./data/work_queue_productivity.csv @HOME_HEALTH_DATA_STAGE AUTO_COMPRESS=FALSE;
 ```
 
 **Option B - Snowsight UI:**
@@ -207,7 +211,7 @@ JOIN INTERNAL_REFERRALS internal ON cms.state = internal.state;
 
 Run `sql/11_semantic_view.sql`
 
-Creates `SV_HOME_HEALTH_OPERATIONS` - a single semantic view covering all three use cases with:
+Creates `SV_HOME_HEALTH_OPERATIONS` - a single semantic view covering all use cases (eligibility & insurance change, denials, sales, call center, productivity) with:
 - 11 tables, 25+ relationships
 - 13 metrics (denial rate, clean claim rate, days in A/R, conversion rate, AHT, FCR, etc.)
 - 23 dimensions (payer, location, equipment, territory, call type, etc.)
@@ -234,6 +238,8 @@ PUT file://./documents/07_hipaa_compliance_dme.md @HOME_HEALTH_DEMO.RAW_DATA.HOM
 PUT file://./documents/08_payer_billing_rules.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
 PUT file://./documents/09_quality_metrics_definitions.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
 PUT file://./documents/10_referral_management_guidelines.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
+PUT file://./documents/11_eligibility_verification_policy.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
+PUT file://./documents/12_insurance_change_management_sop.md @HOME_HEALTH_DEMO.RAW_DATA.HOME_HEALTH_DOCUMENTS_STAGE/ AUTO_COMPRESS=FALSE;
 ```
 
 Then run the SQL script which:
@@ -347,7 +353,24 @@ WHERE d.hcpcs_code = 'E0601';
 
 ---
 
-## Step 14: Test & Explore (10 minutes)
+## Step 14: Eligibility, Productivity & Cortex AI (15 minutes)
+
+These scripts add the newer use cases Jeremy described.
+
+**Run `sql/16_eligibility_analytics.sql`** - Use Case 1 (Priority): insurance-change backlog & aging, plan-change seasonality (the January open-enrollment surge), detection source (proactive vs. discovered-via-rejection), eligibility success by team (Office Ally), timely-filing revenue at risk, and Synapse/broker migration impact.
+
+**Run `sql/17_productivity_analytics.sql`** - Use Case 5: the "single pane of glass" unifying work-queue items across 6 platforms (Billing, Eligibility, Denials, Referrals, Call Center, Supply) into CSR/team productivity, SLA attainment, and queue backlog.
+
+**Run `sql/18_cortex_ai_functions.sql`** - Cortex AI to activate the use cases:
+- **Cortex ML FORECAST** - project insurance-change volume for predictive staffing
+- **Cortex ML CLASSIFICATION** - predict claim denial risk before submission
+- **AISQL** - `AI_CLASSIFY` survey themes, `SENTIMENT` scores, `AI_AGG` complaint summary, and `COMPLETE` to draft coverage-change outreach
+
+> Note: script 18 creates ML model objects and calls LLM functions; ensure the role has Cortex privileges and the analytics warehouse is running.
+
+---
+
+## Step 15: Test & Explore (10 minutes)
 
 ### Test the Intelligence Agent
 Navigate to AI & ML > Snowflake Intelligence and try:

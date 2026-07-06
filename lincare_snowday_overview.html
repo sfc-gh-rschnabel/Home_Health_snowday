@@ -375,41 +375,59 @@
 
   <!-- Use Cases -->
   <div class="section">
-    <div class="section-title"><span class="icon">🎯</span> Three Use Cases We Will Build Together</div>
+    <div class="section-title"><span class="icon">🎯</span> The Use Cases We Will Build Together</div>
     <div class="use-case-grid">
       <div class="use-case-card">
-        <h3>Use Case 1</h3>
-        <div class="uc-title">Denials Reduction</div>
-        <p>End-to-end pipeline from raw claims to predictive denial prevention. Root cause analysis across 700 locations, payer breakdown, and appeal recovery tracking.</p>
-        <div class="impact">⚡ Reduce 17% → <5% denial rate</div>
+        <h3>Use Case 1 · Priority</h3>
+        <div class="uc-title">Eligibility &amp; Insurance Change</div>
+        <p>Catch coverage changes (Jan Medicare Advantage open enrollment, UHC→Synapse broker migration) <strong>before</strong> billing. Clear the backlog, protect timely filing, and forecast staffing.</p>
+        <div class="impact">⚡ Stop discovering changes on a rejected claim</div>
       </div>
       <div class="use-case-card">
         <h3>Use Case 2</h3>
-        <div class="uc-title">Sales Data Analysis</div>
+        <div class="uc-title">Denials Reduction</div>
+        <p>End-to-end pipeline from raw claims to predictive denial prevention. Root cause analysis across 700 locations, payer breakdown, and appeal recovery tracking.</p>
+        <div class="impact">⚡ Reduce 17% → &lt;5% denial rate</div>
+      </div>
+      <div class="use-case-card">
+        <h3>Use Case 3</h3>
+        <div class="uc-title">Sales &amp; Market Analytics</div>
         <p>Blend internal CRM activity with CMS Medicare market data to reveal territory gaps, market penetration, and true addressable market per rep.</p>
         <div class="impact">⚡ Identify uncaptured referral opportunity</div>
       </div>
       <div class="use-case-card">
-        <h3>Use Case 3</h3>
+        <h3>Use Case 4</h3>
         <div class="uc-title">Call Center Consolidation</div>
         <p>Unify call records from Avaya, Five9, and RingCentral into a single view. SLA monitoring, agent performance, and cross-domain correlation with denials.</p>
         <div class="impact">⚡ Unified view across 700+ centers</div>
+      </div>
+      <div class="use-case-card">
+        <h3>Use Case 5</h3>
+        <div class="uc-title">Single Pane of Glass · Productivity</div>
+        <p>Unify work-queue items across 6+ platforms (Billing, Eligibility, Denials, Referrals, Call Center, Supply) into one CSR productivity and SLA view.</p>
+        <div class="impact">⚡ One view of every organizational queue</div>
+      </div>
+      <div class="use-case-card">
+        <h3>AI Layer</h3>
+        <div class="uc-title">Cortex AI &amp; Intelligence</div>
+        <p>Snowflake Intelligence agent, predictive ML (forecast &amp; denial risk), and AISQL (classify, sentiment, summarize, draft) — activating every use case.</p>
+        <div class="impact">⚡ Built-in AI, no external plumbing</div>
       </div>
     </div>
   </div>
 
   <!-- Data Stats -->
   <div class="section">
-    <div class="section-title"><span class="icon">📊</span> What We'll Work With — Q1 2026 Dataset</div>
+    <div class="section-title"><span class="icon">📊</span> What We'll Work With — Trailing 6-Month Dataset (Jan–Jul 2026)</div>
     <div class="data-grid">
       <div class="stat-card"><div class="stat-value">50K</div><div class="stat-label">Claims Submissions</div></div>
-      <div class="stat-card"><div class="stat-value">8,459</div><div class="stat-label">Denied Claims</div></div>
+      <div class="stat-card"><div class="stat-value">9K</div><div class="stat-label">Insurance Changes</div></div>
+      <div class="stat-card"><div class="stat-value">80K</div><div class="stat-label">Eligibility Checks</div></div>
+      <div class="stat-card"><div class="stat-value">120K</div><div class="stat-label">Work-Queue Items</div></div>
       <div class="stat-card"><div class="stat-value">100K</div><div class="stat-label">Call Records (3 systems)</div></div>
       <div class="stat-card"><div class="stat-value">700</div><div class="stat-label">Operating Centers</div></div>
-      <div class="stat-card"><div class="stat-value">12K</div><div class="stat-label">Physician Referrals</div></div>
       <div class="stat-card"><div class="stat-value">30K</div><div class="stat-label">CMS Market Records</div></div>
-      <div class="stat-card"><div class="stat-value">500</div><div class="stat-label">FHIR R4 Resources</div></div>
-      <div class="stat-card"><div class="stat-value">224K+</div><div class="stat-label">Total Records</div></div>
+      <div class="stat-card"><div class="stat-value">500K+</div><div class="stat-label">Total Records</div></div>
     </div>
   </div>
 
@@ -428,9 +446,10 @@
       <li><div class="step-num">9</div><div class="step-text"><strong>Semantic View</strong><span>Natural language → SQL (Cortex Analyst)</span></div></li>
       <li><div class="step-num">10</div><div class="step-text"><strong>Cortex Search</strong><span>RAG over 10 policy documents</span></div></li>
       <li><div class="step-num">11</div><div class="step-text"><strong>Intelligence Agent</strong><span>Combined AI over data + docs</span></div></li>
-      <li><div class="step-num">12</div><div class="step-text"><strong>Streamlit Dashboard</strong><span>5-tab KPI app with embedded AI chat</span></div></li>
+      <li><div class="step-num">12</div><div class="step-text"><strong>Streamlit Dashboard</strong><span>7-tab KPI app with embedded AI chat</span></div></li>
       <li><div class="step-num">13</div><div class="step-text"><strong>FHIR R4 Pipeline</strong><span>EHR data ingestion via VARIANT + LATERAL FLATTEN</span></div></li>
-      <li><div class="step-num">14</div><div class="step-text"><strong>Explore & Q&amp;A</strong><span>Free exploration, cross-domain queries</span></div></li>
+      <li><div class="step-num">14</div><div class="step-text"><strong>Eligibility, Productivity &amp; Cortex AI</strong><span>Insurance-change backlog, single pane of glass, ML forecast + AISQL</span></div></li>
+      <li><div class="step-num">15</div><div class="step-text"><strong>Explore & Q&amp;A</strong><span>Free exploration, cross-domain queries</span></div></li>
     </ul>
   </div>
 

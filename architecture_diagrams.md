@@ -188,39 +188,58 @@ erDiagram
 
 ```mermaid
 graph TB
-    subgraph uc1 [Use Case 1 - Denials Reduction]
+    subgraph uc0 [Use Case 1 - Eligibility and Insurance Change PRIORITY]
+        PlanChange[Plan_Change_Jan_Surge]
+        Synapse[Synapse_Broker_Migration]
+        Backlog[Coverage_Backlog_Timely_Filing]
+    end
+
+    subgraph uc1 [Use Case 2 - Denials Reduction]
         Denial[High_Denial_Rate]
         RootCause[Root_Cause_Analysis]
         Recovery[Appeal_and_Recovery]
     end
 
-    subgraph uc3 [Use Case 3 - Call Center]
+    subgraph uc3 [Use Case 4 - Call Center]
         BillingCalls[Billing_Inquiry_Spike]
         Complaints[Patient_Complaints]
         Volume[Call_Volume_Surge]
     end
 
-    subgraph uc2 [Use Case 2 - Sales]
+    subgraph uc2 [Use Case 3 - Sales]
         RepActivity[Rep_Engagement_Drop]
         RefDecline[Referral_Decline]
         MarketGap[Market_Coverage_Gap]
     end
 
-    subgraph insight [Cross-Domain Insights]
-        Correlation[Location_Health_Score]
-        Prediction[Predictive_Alerts]
-        Action[Automated_Routing]
+    subgraph uc5 [Use Case 5 - Productivity Single Pane]
+        Queues[Six_Platform_Queues]
+        CSR[CSR_Productivity]
+        SLA[SLA_Attainment]
     end
 
+    subgraph insight [Cross-Domain + Cortex AI]
+        Correlation[Location_Health_Score]
+        Prediction[Cortex_ML_Forecast_and_Denial_Risk]
+        Action[Automated_Routing_and_Outreach]
+    end
+
+    PlanChange --> Denial
+    Synapse --> Denial
+    PlanChange --> Backlog
     Denial --> BillingCalls
     Denial --> Complaints
     BillingCalls --> Volume
     RepActivity --> RefDecline
     RefDecline --> MarketGap
+    Queues --> CSR
+    CSR --> SLA
 
+    Backlog --> Correlation
     Denial --> Correlation
     BillingCalls --> Correlation
     RepActivity --> Correlation
+    SLA --> Correlation
     Correlation --> Prediction
     Prediction --> Action
 ```
